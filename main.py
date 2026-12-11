@@ -49,12 +49,19 @@ def validate(line):
 
 def main():
     validate(ENTRY)
-    os.makedirs(OUTPUT_DIR, exist_ok=True)
-    with open(OUTPUT_PATH, "w", encoding="utf-8", newline="\n") as handle:
-        handle.write(ENTRY + "\n")
-    os.chmod(OUTPUT_PATH, 0o644)
-    with open(OUTPUT_PATH, "r", encoding="utf-8") as handle:
-        back = handle.read()
+    try:
+        os.makedirs(OUTPUT_DIR, exist_ok=True)
+        with open(OUTPUT_PATH, "w", encoding="utf-8", newline="\n") as handle:
+            handle.write(ENTRY + "\n")
+        os.chmod(OUTPUT_PATH, 0o644)
+        with open(OUTPUT_PATH, "r", encoding="utf-8") as handle:
+            back = handle.read()
+    except OSError as exc:
+        # A missing/unwritable output dir or a read-only filesystem is an
+        # environment problem, not a bug in the entry: say so plainly and
+        # exit non-zero instead of dumping a raw traceback.
+        print("error: cannot write entry to %s: %s" % (OUTPUT_PATH, exc), file=sys.stderr)
+        sys.exit(1)
     if back != ENTRY + "\n":
         print("self-check failed: round-trip mismatch", file=sys.stderr)
         sys.exit(1)

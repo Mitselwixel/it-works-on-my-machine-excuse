@@ -53,6 +53,28 @@ the error aloud) as the punchline at the end.
   make.fun judge is unverified; the tournament is a selection signal,
   not a prize-zone probability.
 
+## Revision — OSError handling in main.py (11 Dec 2026, post-build)
+
+Reason: the first version let any filesystem failure (missing or
+unwritable output dir, read-only filesystem) crash with a raw Python
+traceback. The entry line itself is final and untouched — this only
+improves how the program fails.
+
+Change: `main()` now wraps the `makedirs` / write / `chmod` / read-back
+steps in `try/except OSError`. On failure it prints one clear line to
+stderr — `error: cannot write entry to <path>: <reason>` — and exits
+with code 1. The success path, the validation gate, the round-trip
+self-check, and the output (entry.txt, mode 0644, 166 characters,
+single line) are unchanged.
+
+Verification after the fix (MAKEFUN_OUTPUT_DIR=/tmp/makefun-verify-excuse):
+- `python3 -m py_compile main.py` passes.
+- Run exits 0, prints the line and `characters: 166`; entry.txt mode
+  0644, single line, 166 characters, byte-for-byte identical to the
+  final excuse line (round-trip self-check passed).
+- Error path tested with MAKEFUN_OUTPUT_DIR=/proc/no-such-dir-xyz:
+  exits 1 with the clean error line above, no traceback.
+
 ## Local tests
 
 - `python3 -m py_compile main.py` passes.
